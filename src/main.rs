@@ -27,10 +27,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind(socket_addr).await?;
     let server = Server::new(listener);
 
-    let new_service = |_socket_addr| Ok(Some(ModbusService::new()));
+    // Create a single shared service instance that persists across all connections
+    let shared_service = ModbusService::new();
 
-    let on_connected = |stream, socket_addr| async move {
-        accept_tcp_connection(stream, socket_addr, new_service)
+    let on_connected = move |stream, socket_addr| {
+        let service = shared_service.clone();
+        async move {
+            let new_service = move |_socket_addr| Ok(Some(service.clone()));
+            accept_tcp_connection(stream, socket_addr, new_service)
+        }
     };
 
     let on_process_error = |err| {

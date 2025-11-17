@@ -6,6 +6,7 @@ use tokio_modbus::prelude::*;
 
 type RegisterStorage = Arc<Mutex<HashMap<u8, HashMap<u16, u16>>>>;
 
+#[derive(Clone)]
 pub struct ModbusService {
     storage: RegisterStorage,
 }
